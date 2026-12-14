@@ -12,6 +12,7 @@ full before changing anything in `skills/`.
 | Path | What it is |
 | --- | --- |
 | `skills/` | The deliverable. One Markdown file per skill; this is what the MCP server ingests. |
+| `ospool/`, `path-facility/` | Libraries for the OSPool (ap40) and PATh Facility (ap1) access points, each served on its own. Not part of the weekly CHTC review. |
 | `upstream/chtc-website-source` | Submodule. CHTC's website; only `_uw-research-computing/` matters. |
 | `upstream/templates-GPUs` | Submodule. CHTC's GPU job templates. |
 | `upstream/recipes` | Submodule. CHTC's container build recipes. |
@@ -311,3 +312,25 @@ Carried knowingly; re-check them during review rather than rediscovering them.
 5. Add it to the routing table in `skills/chtc-overview.md` — an agent that
    never learns a skill exists will never call it.
 6. Add `## Related skills` links, and add the new skill to its siblings' lists.
+
+## The OSPool and PATh Facility libraries
+
+`ospool/` (served on ap40) and `path-facility/` (served on ap1) began as field
+reports from campaigns run through the MCP server (golang-htcondor#1374), not
+as translations of upstream documentation. They declare that with
+`field_reports:` in their front matter.
+
+- Each directory is served alone, so a skill there must not name a skill in
+  another directory. Names carry the directory's prefix (`ospool-*`,
+  `path-facility*`).
+- Advice that holds on every HTCondor access point belongs in the MCP server's
+  built-in `doc_guide` topics (golang-htcondor `webapi/mcpserver/guide/`), not
+  here. Advice true of both CHTC and the OSPool goes in both `skills/` and
+  `ospool/`.
+- `ospool/` cites the OSPool user documentation
+  (https://github.com/osg-htc/user-documentation) as
+  `user-documentation:<path>`. That repository is not vendored yet; when it
+  is, it goes under `upstream/user-documentation` and joins the weekly review.
+- Values specific to ap1 live in `path-facility-site-profile`. Values for ap40
+  come from the OSPool documentation or `get_access_point_policy`; do not carry
+  an ap1 value over to ap40.

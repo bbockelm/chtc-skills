@@ -128,7 +128,15 @@ own machines, which is the opposite of the goal.
 - **GPUs.** There is real GPU capacity in the campus pools and the OSPool, and
   for GPU work this is often the fastest route to more throughput. The same
   qualification rules apply, plus a container with a CUDA build that does not
-  demand the very newest driver.
+  demand the very newest driver. Some OSPool sites run older drivers, and a
+  job landing there fails at its first CUDA call (`named symbol not found`).
+  `gpus_minimum_runtime = 12.4` (the CUDA version the container was built
+  for) keeps the job off GPUs whose driver cannot run it.
+- **Failures tied to one site.** An OSPool hold or error that names DNS or a
+  network lookup and recurs on the same `GLIDEIN_ResourceName` is that site,
+  not the job. Exclude it and resubmit:
+  `requirements = (TARGET.GLIDEIN_ResourceName =!= "<site>") && <other requirements>`.
+  `edit_job` on the held job does not move it elsewhere by itself.
 
 ## The user's own HPC allocation: HTCondor Annex
 

@@ -90,6 +90,10 @@ Transfer holds specifically:
 - `file:///staging/...` without `requirements = (HasCHTCStaging == true)`
 - A typo'd `/staging` path or the wrong NetID letter directory
 - An `osdf:///` object that does not exist, or a stale cached one
+- "remote object already exists" on output: the `osdf:///` destination name is
+  taken, and OSDF does not overwrite. Change the name and resubmit
+- "local file ... does not exist" on output: the program died before writing
+  that file. The real error is in its stderr
 - An output destination directory that does not exist — object stores do not
   create one on write
 - A container image URL that is wrong or unreachable
