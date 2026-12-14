@@ -110,7 +110,7 @@ again before a large submission: the policy can change.
 
 - `stage-to-osdf.sub`: put a small input or a repacked tarball on OSDF (1404371).
 - `fetch-from-osdf.sub`: one job per OSDF file, output back as sandbox (1399716).
-- `dag-build-sweep.dag`: BUILD, then SMOKE, then the sweep (1404372).
+- `dag-build-tasks.dag`: BUILD, then SMOKE, then one node per task (1404372).
 - `dag-append.txt`: the `append` for `submit_dag` (rule 2).
 
 ## Help

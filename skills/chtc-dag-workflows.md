@@ -115,6 +115,10 @@ Points that are easy to get wrong:
   description is filled per node. This is the DAG equivalent of
   `queue … from` (see `chtc-many-jobs`), and the same warning applies: `$(...)`
   is submit-file macro expansion, not shell substitution.
+- **One job per node.** A node whose description queues many procs fails as
+  a whole: one failed proc fails the node, DAGMan removes the rest, and
+  `RETRY` or the rescue DAG runs all of them again. A node per task keeps
+  retries to the tasks that failed.
 - **Node outputs land in the workflow's directory**, which is how a downstream
   node picks them up by name in `transfer_input_files`. Declare them in the
   producer's `transfer_output_files` or they are not returned at all — the

@@ -53,12 +53,18 @@ Parallel multi-GB uploads have failed with TLS errors; upload one at a time.
 Results go to OSDF with `transfer_output_remaps`; small summaries come back in
 the sandbox.
 
-## 4. Smoke, then sweep
+## 4. Smoke, then one node per task
 
 A campaign is one DAG: BUILD (when there is something to build), SMOKE (one
-proc of the real work), SWEEP (the rest). The sweep starts only if the smoke
-succeeds. Read the smoke's `MemoryUsage` and `DiskUsage` with `get_job` and
-size the sweep from them.
+task of the real work), then one node per remaining task, each a child of
+SMOKE. The tasks start only if the smoke succeeds. Read the smoke's
+`MemoryUsage` and `DiskUsage` with `get_job` and size the tasks from them.
+
+Keep one job per node, never `queue N` inside a node: one failed proc fails
+the whole node, DAGMan removes the rest, and `RETRY` or the rescue DAG runs
+them all again. With a node per task, `RETRY 2` on each task and the rescue
+DAG redo only what failed. For thousands of tasks, have a node write the
+task lines to a `.dag` file and run it as a SUBDAG.
 
 ## 5. Check, show, submit
 
@@ -135,9 +141,9 @@ One proc per file. Then, per proc, `create_output_download_url` and `curl`.
     run7_s1.tar.gz
     )
 
-### BUILD, SMOKE, SWEEP
+### BUILD, SMOKE, one node per task
 
-SMOKE and SWEEP share one description; `n` sets the proc count.
+SMOKE and every task node share one description; `VARS` gives each its seed.
 
     SUBMIT-DESCRIPTION build {
       container_image = docker://<build_image>
@@ -160,27 +166,31 @@ SMOKE and SWEEP share one description; `n` sets the proc count.
       container_image = docker://<run_image>
       executable = /bin/sh
       transfer_executable = false
-      s = $(Process) + $(seed0)
-      arguments = "-c 'tar -xzf <campaign>_runtime_v1.tar.gz && ./run.sh $INT(s)'"
+      arguments = "-c 'tar -xzf <campaign>_runtime_v1.tar.gz && ./run.sh $(seed)'"
       transfer_input_files = <osdf>/<campaign>_runtime_v1.tar.gz
       transfer_output_files = result.tar.gz
-      transfer_output_remaps = "result.tar.gz = <osdf>/<campaign>_s$INT(s).tar.gz"
+      transfer_output_remaps = "result.tar.gz = <osdf>/<campaign>_s$(seed).tar.gz"
       +JobDurationCategory = "Medium"
       log = /home/<user>/<campaign>.log
-      output = s$INT(s).out
-      error = s$INT(s).err
+      output = s$(seed).out
+      error = s$(seed).err
       request_cpus = 1
-      request_memory = <from the smoke>
-      request_disk = <from the smoke>
-      queue $(n)
+      request_memory = <estimate>
+      request_disk = <estimate>
+      queue
     }
     JOB BUILD build
     JOB SMOKE task
-    VARS SMOKE seed0="0" n="1"
-    JOB SWEEP task
-    VARS SWEEP seed0="1" n="<N-1>"
+    VARS SMOKE seed="0"
+    JOB T1 task
+    VARS T1 seed="1"
+    JOB T2 task
+    VARS T2 seed="2"
+    # ... one JOB and VARS line per task
+    RETRY T1 2
+    RETRY T2 2
     PARENT BUILD CHILD SMOKE
-    PARENT SMOKE CHILD SWEEP
+    PARENT SMOKE CHILD T1 T2
 
 If `submit_dag` is refused over where the DAGMan or node logs go, pass this
 `append`. It replaces the DAGMan job's whole environment, so it repeats the

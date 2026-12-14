@@ -45,7 +45,7 @@ Ask the user only what none of these settle, one plain question.
 | The code is | Do this |
 |---|---|
 | Scripts plus small files | One inputs tarball staged to OSDF (`stage-to-osdf.sub`) |
-| A git repository that needs a compile | A BUILD node that clones a pinned commit and writes a runtime tarball to OSDF (`dag-build-sweep.dag`) |
+| A git repository that needs a compile | A BUILD node that clones a pinned commit and writes a runtime tarball to OSDF (`dag-build-tasks.dag`) |
 | A compiled runtime that already exists | Its OSDF URL in `transfer_input_files` |
 | A Python package | Code tarball = commit plus a diff of uncommitted changes, pip install pinned inside `python:3.12-slim` |
 
@@ -79,15 +79,19 @@ sandbox. Keep the old local file as `X_<old cluster>` before editing it.
 
 ## 5. Smoke first
 
-Every campaign has a one-proc SMOKE node between BUILD and the sweep. The
-sweep starts only if the smoke exits 0. When a node's memory or disk is a
+Every campaign has a one-task SMOKE node between BUILD and the other tasks.
+The tasks start only if the smoke exits 0. When a node's memory or disk is a
 guess, say so in the run notes and read the smoke's real usage (`get_job`:
 `MemoryUsage`, `DiskUsage`) before the next campaign.
 
 ## 6. Many tasks: one DAG
 
-- One DAG per campaign, inline SUBMIT-DESCRIPTIONs, `queue $(n)` per node,
-  seeds from `$(Process) + $(seed0)`.
+- One DAG per campaign, inline SUBMIT-DESCRIPTIONs, one node per task with
+  its seed or row in `VARS`, and `RETRY` on each task node.
+- Never `queue N` inside a node: one failed proc fails the node, DAGMan
+  removes the rest, and a retry or the rescue DAG runs them all again. For
+  thousands of tasks, have a node write the task lines to a `.dag` file and
+  run it as a SUBDAG.
 - Dataset, train and audit steps chain in the same DAG.
 - Each task writes its own output name (row or seed in the name), so a retry
   never overwrites another.

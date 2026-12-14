@@ -2,7 +2,7 @@
 name: path-facility-templates
 description: >-
   Submit templates for ap1.facility.path-cc.io as Markdown, each copied from a
-  submit that worked: stage to OSDF, fetch from OSDF, BUILD-SMOKE-SWEEP DAG,
+  submit that worked: stage to OSDF, fetch from OSDF, a BUILD-SMOKE DAG with one node per task,
   and the submit_dag append.
 ---
 
@@ -64,10 +64,11 @@ queue tag from (
 )
 ```
 
-## dag-build-sweep.dag
+## dag-build-tasks.dag
 
 ```
-# BUILD -> SMOKE (1 proc) -> sweep (worked: dag7b 1404372). Submit with submit_dag, dag_name <name>.dag,
+# BUILD -> SMOKE -> one node per task (descriptions from dag7b, 1404372, which queued the sweep as one
+# multi-proc node). Submit with submit_dag, dag_name <name>.dag,
 # append = dag-append.txt, dry_run first. Inputs from OSDF; tools the image lacks come in as URLs.
 SUBMIT-DESCRIPTION build {
   executable = /bin/bash
@@ -90,8 +91,7 @@ SUBMIT-DESCRIPTION build {
 SUBMIT-DESCRIPTION task {
   executable = /bin/bash
   transfer_executable = false
-  s = $(Process) + $(seed0)
-  arguments = "-c 'tar -xzf <inputs>.tar.gz && ./<run_script>.sh $(mode) $INT(s)'"
+  arguments = "-c 'tar -xzf <inputs>.tar.gz && ./<run_script>.sh $(mode) $(seed)'"
   transfer_input_files = <osdf_prefix><runtime_versioned>.tar.gz, <osdf_prefix><inputs_dir>/<inputs>.tar.gz
   container_image = docker://<run_image>
   request_cpus = 1
@@ -101,19 +101,24 @@ SUBMIT-DESCRIPTION task {
   should_transfer_files = YES
   when_to_transfer_output = ON_EXIT
   transfer_output_files = result.tar.gz, job_summary.txt
-  transfer_output_remaps = "result.tar.gz = <osdf_prefix><name>_$(mode)_s$INT(s).tar.gz; job_summary.txt = summary_$(mode)_s$INT(s).txt"
-  output = $(mode)_s$INT(s).out
-  error = $(mode)_s$INT(s).err
+  transfer_output_remaps = "result.tar.gz = <osdf_prefix><name>_$(mode)_s$(seed).tar.gz; job_summary.txt = summary_$(mode)_s$(seed).txt"
+  output = $(mode)_s$(seed).out
+  error = $(mode)_s$(seed).err
   log = <logs_dir><name>.log
-  queue $(n)
+  queue
 }
 JOB BUILD build
 JOB SMOKE task
-VARS SMOKE mode="<mode>" seed0="<seed0>" n="1"
-JOB SWEEP task
-VARS SWEEP mode="<mode>" seed0="<seed0+1>" n="<N-1>"
+VARS SMOKE mode="<mode>" seed="<seed0>"
+JOB T1 task
+VARS T1 mode="<mode>" seed="<seed0+1>"
+JOB T2 task
+VARS T2 mode="<mode>" seed="<seed0+2>"
+# ... one JOB and VARS line per task; never queue N inside a node
+RETRY T1 2
+RETRY T2 2
 PARENT BUILD CHILD SMOKE
-PARENT SMOKE CHILD SWEEP
+PARENT SMOKE CHILD T1 T2
 ```
 
 ## dag-append.txt
