@@ -11,15 +11,28 @@ will look for it.
 
 ## Using it
 
-Point the MCP server's skills directory at `skills/`:
+Each top-level library is served to one access point:
+
+| Directory | Access point | Start with |
+| --- | --- | --- |
+| `skills/` | CHTC (ap2001) | `chtc-overview` |
+| `ospool/` | OSPool (ap40.uw.osg-htc.org) | `ospool-overview` |
+| `path-facility/` | PATh Facility (ap1.facility.path-cc.io) | `path-facility` |
+
+Point the MCP server's skills directory at one of them:
 
 ```
 HTTP_API_MCP_SKILLS_DIR=/path/to/chtc-skills/skills
 ```
 
 The agent then sees `skills_list` (ids, names, one-line descriptions) and
-`skills_get` (the full document). Start with `chtc-overview`, which routes to
-the rest.
+`skills_get` (the full document).
+
+`ospool/` and `path-facility/` start from field reports by Preshanth
+Jagannathan (golang-htcondor#1374); each lesson in `path-facility/` carries
+the cluster id that taught it. `ospool/` also draws on the OSPool user
+documentation (osg-htc/user-documentation), cited in `sources:` as
+`user-documentation:<path>`.
 
 ## The skills
 

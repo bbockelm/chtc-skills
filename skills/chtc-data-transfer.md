@@ -63,6 +63,11 @@ jobs may get the old version, or a mixture. **Always version the path or the
 filename** — `ref-v3.tar.gz`, or a dated directory — rather than overwriting in
 place. `file:///` and plain `/home` transfers do not cache.
 
+**`osdf:///` does not overwrite.** An output sent with `transfer_output_remaps`
+to an `osdf:///` name that already exists holds the job with "remote object
+already exists". Put the cluster, `$(Process)` or a version in every output
+name, so a rerun or a retry writes somewhere new.
+
 Only personal `/staging` directories are reachable over `osdf:///`;
 `/staging/groups` must use `file:///`.
 
